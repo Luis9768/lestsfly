@@ -1,0 +1,20 @@
+# Segredos e configuracao local
+.env*
+!.env.example
+
+# Dados pessoais, banco, cofre e sessoes: em data/ so entram os arquivos listados
+data/*
+!data/targets.json
+!data/application_answers.example.json
+!data/master_resume.example.json
+outputs/
+
+# Python e arquivos temporarios
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+*.png
+*.db*
+*.bak

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{FULL_NAME}} - Currículo Descritivo</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 11mm 13mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.4;
+      color: #0f172a;
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      margin-bottom: 11px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #1e3a8a;
+    }
+    h1 {
+      font-size: 17pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0 0 3px 0;
+      letter-spacing: 0.3px;
+    }
+    .contact {
+      font-size: 8.9pt;
+      color: #334155;
+      margin: 0 0 5px 0;
+    }
+    .headline {
+      font-size: 10pt;
+      font-weight: 600;
+      color: #1e3a8a;
+      margin: 0;
+    }
+    section {
+      margin-top: 10px;
+    }
+    h2 {
+      font-size: 10.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #1e3a8a;
+      margin: 0 0 6px 0;
+      padding-bottom: 2px;
+      border-bottom: 1px solid #cbd5e1;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p {
+      margin: 0 0 5px 0;
+    }
+    .entry {
+      margin-bottom: 8px;
+      padding-left: 8px;
+      border-left: 2px solid #dbeafe;
+    }
+    .nowrap {
+      white-space: nowrap;
+    }
+    /* Entries may continue on the next page, but never split a bullet or leave a title behind. */
+    .entry-header,
+    .entry-sub,
+    .stack-line {
+      break-after: avoid;
+      break-inside: avoid;
+    }
+    .entry-header {
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 1px;
+    }
+    .entry-sub {
+      font-size: 8.8pt;
+      color: #475569;
+      margin-bottom: 3px;
+    }
+    .stack-line {
+      font-size: 8.8pt;
+      color: #1e293b;
+      margin-bottom: 3px;
+    }
+    ul {
+      margin: 2px 0 4px 0;
+      padding-left: 16px;
+    }
+    li {
+      break-inside: avoid;
+      margin-bottom: 3px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{FULL_NAME}}</h1>
+    <p class="contact">{{CONTACT_LINE}}</p>
+    <p class="headline">{{HEADLINE}}</p>
+  </header>
+
+  <section>
+    <h2>Resumo Profissional</h2>
+    <p>{{SUMMARY}}</p>
+  </section>
+
+  <section>
+    <h2>Experiência Profissional</h2>
+    {{EXPERIENCES_HTML}}
+  </section>
+
+  <section>
+    <h2>Projetos e Entregas em Destaque</h2>
+    {{PROJECTS_HTML}}
+  </section>
+
+  <section>
+    <h2>Competências Técnicas</h2>
+    <ul>
+      {{SKILLS_ITEMS}}
+    </ul>
+  </section>
+
+  <section>
+    <h2>Formação Acadêmica</h2>
+    <ul>
+      {{EDUCATION_ITEMS}}
+    </ul>
+  </section>
+
+  <section>
+    <h2>Idiomas</h2>
+    <ul>
+      {{LANGUAGE_ITEMS}}
+    </ul>
+  </section>
+</body>
+</html>

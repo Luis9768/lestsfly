@@ -1,0 +1,26 @@
+{
+  "_leia_me": "Copie para data/application_answers.json e preencha só o que for verdade. Resposta vazia é ignorada. 'match' compara com a pergunta em minúsculas, sem acentos nem pontuação. Vale a primeira linha que combinar. Em perguntas de escolha, escreva a opção como aparece no site.",
+  "answers": [
+    {"match": "\\b(pretensao|expectativa) (salarial|de salario)\\b|\\bsalary expectation|\\b(desired|expected) salary\\b", "answer": ""},
+    {"match": "\\b(salario|remuneracao) atual\\b|\\bcurrent salary\\b", "answer": ""},
+    {"match": "\\b(quando|data) .*\\b(comecar|iniciar|inicio)\\b|\\bdisponibilidade (de|para) (inicio|comecar|iniciar)\\b|\\bstart date\\b|\\bnotice period\\b|\\baviso previo\\b", "answer": ""},
+    {"match": "\\bdisponibilidade (de|para) (viagens|viajar)\\b|\\bwilling to travel\\b", "answer": ""},
+    {"match": "\\bdisponibilidade (de|para) (mudanca|mudar)\\b|\\brelocat(e|ion)\\b", "answer": ""},
+    {"match": "\\bdisponibilidade (de )?(horario|turno)s?\\b|\\bqual (o )?(horario|turno)\\b", "answer": ""},
+    {"match": "\\b(aceita|disponibilidade para|pode) .*\\bpresencial(mente)?\\b", "answer": ""},
+    {"match": "\\b(aceita|disponibilidade para|pode) .*\\bhibrid[oa]\\b", "answer": ""},
+    {"match": "\\b(modelo|modalidade|regime) de trabalho\\b|\\bwork (model|arrangement)\\b", "answer": ""},
+    {"match": "\\b(tipo|modelo|regime) de contratacao\\b|\\bclt ou pj\\b", "answer": ""},
+    {"match": "\\bnivel (de|do seu|em) ingles\\b|\\bingles nivel\\b|\\benglish (level|proficiency)\\b", "answer": ""},
+    {"match": "\\bnivel (de|do seu|em) espanhol\\b|\\bspanish (level|proficiency)\\b", "answer": ""},
+    {"match": "\\b(nivel de escolaridade|escolaridade|grau de instrucao)\\b|\\beducation level\\b", "answer": ""},
+    {"match": "\\b(previsao|data|ano) (de |da )?(formatura|conclusao)\\b|\\bgraduation (date|year)\\b", "answer": ""},
+    {"match": "\\bcomo (voce )?(ficou sabendo|soube|conheceu|encontrou)\\b|\\bhow did you hear\\b", "answer": ""},
+    {"match": "\\b(ja trabalhou|trabalha atualmente) (na|nesta|para a|em nossa)\\b|\\bpreviously worked (at|for)\\b", "answer": ""},
+    {"match": "\\b(parente|familiar)(es)? .*\\b(empresa|trabalh\\w+)\\b", "answer": ""},
+    {"match": "\\bautorizacao para trabalhar\\b|\\b(legally )?authorized to work\\b", "answer": ""},
+    {"match": "\\b(precisa|necessita) de visto\\b|\\bvisa sponsorship\\b", "answer": ""},
+    {"match": "\\b(cidade (onde|em que) (voce )?(mora|reside)|cidade de residencia|cidade atual)\\b|\\bcurrent (city|location)\\b", "answer": ""},
+    {"match": "\\b(site pessoal|portfolio)\\b|\\bpersonal website\\b", "answer": ""}
+  ]
+}

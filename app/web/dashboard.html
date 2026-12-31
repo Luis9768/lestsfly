@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar TI</title>
+  <link rel="icon" href="data:," />
+  <style>
+    /* Subway signage: blue route panel, yellow sign when the user is needed, applications as a line with stops. */
+    :root {
+      color-scheme: light dark;
+      --bg: #e8edf2; --surface: #ffffff; --text: #13243c; --muted: #51617a; --rule: #cbd5e0;
+      --sign: #003a75; --sign-text: #ffffff; --sign-muted: #b9cee6; --sign-hover: #0d4c8e;
+      --line: #0060a8; --line-text: #ffffff;
+      --caution: #ffd23c; --caution-text: #1d1a08;
+      --warn: #7a5200; --danger: #b3172b; --danger-bg: #fdeaec;
+      --display: Bahnschrift, 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1a2b; --surface: #16263b; --text: #edf2f8; --muted: #a5b5ca; --rule: #2e4260;
+        --sign: #06305c; --sign-hover: #12457b;
+        --line: #6cb4f2; --line-text: #06203c;
+        --warn: #ffd23c; --danger: #ff9ca6; --danger-bg: #43202a;
+      }
+    }
+    *, ::before, ::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 'Segoe UI', system-ui, Arial, sans-serif; }
+    .layout { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; }
+    h1, h2, h3, p, ul { margin: 0; overflow-wrap: anywhere; }
+    h1, h2, h3, .score { font-family: var(--display); font-weight: 600; }
+    h1 { font-size: 32px; line-height: 1.15; }
+    h2 { font-size: 20px; line-height: 1.25; }
+    ul { padding-left: 18px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    a { color: var(--line); text-underline-offset: 3px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button, .button, input, select { font: inherit; min-height: 40px; padding: 8px 14px; border-radius: 4px; border: 1px solid var(--rule); background: var(--surface); color: var(--text); }
+    button, .button { cursor: pointer; font-weight: 600; text-decoration: none; }
+    button:hover, .button:hover { border-color: var(--line); }
+    button:disabled, button[aria-disabled="true"] { opacity: .55; cursor: progress; }
+    button.primary { background: var(--line); border-color: var(--line); color: var(--line-text); }
+    button.primary:hover { filter: brightness(1.12); }
+    :focus-visible { outline: 3px solid var(--line); outline-offset: 2px; }
+    #cards:focus { outline: none; }
+
+    .sign { background: var(--sign); color: var(--sign-text); }
+    .sign-inner { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; padding: 24px 14px; }
+    .brand { padding: 0 10px; font: 600 22px/1.1 var(--display); }
+    .sign button, .sign .button { background: transparent; border-color: transparent; color: var(--sign-text); text-align: left; }
+    .sign button:hover, .sign .button:hover { background: var(--sign-hover); }
+    .sign :focus-visible { outline-color: var(--caution); outline-offset: -3px; }
+    .sign #scan { background: #ffffff; color: #003a75; text-align: center; }
+    .sign #scan:hover { background: #dcebfa; }
+    .tabs, .tools { display: grid; gap: 2px; }
+    .tabs button { display: flex; justify-content: space-between; gap: 10px; }
+    .tabs button[aria-pressed="true"] { background: #ffffff; color: #003a75; }
+    .tabs .count { font-variant-numeric: tabular-nums; font-weight: 400; }
+    .tabs button.needs-you .count { min-width: 24px; padding: 0 7px; border-radius: 12px; background: var(--caution); color: var(--caution-text); text-align: center; font-weight: 700; }
+    .tools { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--sign-hover); }
+    .tools button, .tools .button { min-height: 36px; padding: 6px 14px; font-weight: 400; font-size: 14px; color: var(--sign-muted); }
+
+    main { width: 100%; max-width: 1080px; padding: 28px 32px 110px; }
+    .heading { margin-bottom: 22px; }
+    .heading p { margin-top: 6px; }
+    .panel { background: var(--surface); border-radius: 6px; padding: 18px 20px; margin-bottom: 18px; }
+    .error-box { background: var(--danger-bg); color: var(--text); border-left: 6px solid var(--danger); }
+    #waiting { background: var(--caution); color: var(--caution-text); }
+    #waiting > * + * { margin-top: 16px; padding-top: 16px; border-top: 2px solid var(--caution-text); }
+    #waiting p { margin-top: 4px; color: inherit; }
+    #waiting .row { margin-top: 12px; }
+    #waiting button { background: transparent; border-color: var(--caution-text); color: var(--caution-text); }
+    #waiting button.primary { background: var(--caution-text); color: #ffffff; }
+    #waiting :focus-visible { outline-color: var(--caution-text); }
+    #vault form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; margin: 12px 0; }
+    label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+
+    #cards { background: var(--surface); border-radius: 6px; }
+    .card { display: grid; grid-template-columns: 74px minmax(0, 1fr) 196px; gap: 6px 22px; padding: 22px; }
+    .card + .card { border-top: 1px solid var(--rule); }
+    .score { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--line); }
+    .score small { display: block; margin-top: 5px; font: 13px/1.2 'Segoe UI', system-ui, sans-serif; color: var(--muted); }
+    .body { display: grid; gap: 9px; align-content: start; max-width: 68ch; }
+    .company { font-weight: 600; }
+    .facts { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+    .status { justify-self: start; padding: 1px 9px; border-radius: 3px; background: var(--bg); font-size: 13px; font-weight: 600; }
+    .status.needs-you { background: var(--caution); color: var(--caution-text); }
+    .note { padding: 8px 12px; border-radius: 4px; background: var(--bg); font-size: 14px; }
+    .risk { font-size: 14px; }
+    .risk.atencao { color: var(--warn); }
+    .risk.alto { padding: 10px 14px; border-left: 6px solid var(--danger); background: var(--danger-bg); }
+    .risk.alto strong { color: var(--danger); }
+    .risk strong { display: block; }
+    .links { font-size: 14px; gap: 4px 16px; }
+    .actions { display: grid; gap: 8px; align-content: start; font-size: 14px; }
+    .actions a, .actions > span { padding-top: 4px; text-align: center; }
+
+    .route { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 20px; margin: 6px 0; }
+    .stops { display: flex; }
+    .stops button { position: relative; min-width: 104px; padding: 26px 4px 0; border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 400; }
+    .stops button::before { content: ''; position: absolute; top: 9px; left: -50%; width: 100%; height: 5px; background: var(--rule); }
+    .stops button:first-child::before { display: none; }
+    .stops button::after { content: ''; position: absolute; z-index: 1; top: 1px; left: calc(50% - 10px); width: 20px; height: 20px; border-radius: 50%; border: 4px solid var(--rule); background: var(--surface); }
+    .stops button.reached { color: var(--text); }
+    .stops button.reached::before { background: var(--line); }
+    .stops button.reached::after, .stops button:hover::after { border-color: var(--line); }
+    .stops button[aria-pressed="true"] { font-weight: 700; }
+    .stops button[aria-pressed="true"]::after { background: var(--line); }
+    .refused[aria-pressed="true"] { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+
+    .empty { padding: 44px 22px; color: var(--muted); }
+    #info { margin-bottom: 12px; }
+    #more { display: block; margin: 18px auto; }
+    #message { position: fixed; right: 24px; bottom: 24px; z-index: 2; margin: 0; width: max-content; max-width: min(560px, calc(100% - 32px)); display: flex; gap: 16px; align-items: center; background: var(--text); color: var(--bg); }
+    #message.error-box { background: var(--danger-bg); color: var(--text); }
+    #message p { white-space: pre-line; }
+
+    @media (max-width: 900px) {
+      .layout { display: block; }
+      .sign-inner { position: static; height: auto; gap: 12px; padding: 16px; }
+      .brand { padding: 0; }
+      .tabs { display: flex; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; }
+      .tabs button { flex: none; }
+      .tools { display: flex; flex-wrap: wrap; margin: 0; padding-top: 8px; }
+      .tools button, .tools .button { padding: 6px 10px; }
+      main { padding: 20px 14px 110px; }
+      h1 { font-size: 27px; }
+      .card { grid-template-columns: 58px minmax(0, 1fr); gap: 14px; padding: 18px 16px; }
+      .score { font-size: 24px; }
+      .actions { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+      .stops button { min-width: 84px; }
+      #message { left: 16px; right: 16px; bottom: 16px; width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <header class="sign">
+      <div class="sign-inner">
+        <p class="brand">Radar de vagas de TI</p>
+        <button id="scan" type="button">Buscar vagas agora</button>
+        <nav id="tabs" class="tabs" aria-label="Filtrar vagas"></nav>
+        <div class="tools">
+          <button id="vault-toggle" type="button" aria-expanded="false" aria-controls="vault">Cofre de logins</button>
+          <button id="refilter" type="button">Refazer filtro</button>
+          <a class="button" href="/api/base-file?kind=ats" target="_blank" rel="noopener">Currículo ATS</a>
+          <a class="button" href="/api/base-file?kind=descriptive" target="_blank" rel="noopener">Currículo descritivo</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="heading">
+        <h1 id="title">Pendentes</h1>
+        <p id="summary" class="muted">Carregando…</p>
+      </div>
+      <div id="offline" class="panel error-box" role="alert" hidden></div>
+      <section id="waiting" class="panel" role="alert" aria-label="Precisa de você agora" hidden></section>
+
+      <section id="vault" class="panel" aria-label="Cofre de logins" hidden>
+        <h2>Cofre de logins</h2>
+        <form id="vault-form">
+          <label>Plataforma
+            <select id="v-service">
+              <option value="linkedin">LinkedIn</option>
+              <option value="infojobs">InfoJobs</option>
+              <option value="indeed">Indeed</option>
+              <option value="gupy">Gupy</option>
+              <option value="vagas">vagas.com</option>
+            </select>
+          </label>
+          <label>E-mail ou usuário
+            <input id="v-user" type="text" autocomplete="off" required />
+          </label>
+          <label>Senha
+            <input id="v-pass" type="password" autocomplete="new-password" required />
+          </label>
+          <button id="v-save" class="primary">Salvar no cofre</button>
+        </form>
+        <p class="muted">Fica criptografado neste computador (DPAPI do Windows). <span id="v-saved"></span></p>
+      </section>
+
+      <p id="info" class="muted"></p>
+      <div id="cards" tabindex="-1"></div>
+      <button id="more" type="button" hidden>Mostrar mais</button>
+    </main>
+  </div>
+
+  <div id="message" class="panel" role="status" hidden>
+    <p></p>
+    <button type="button">Fechar</button>
+  </div>
+
+  <script>
+    'use strict';
+    // Titles, companies, notes and links come from other sites. They only ever reach the page through h(),
+    // which writes text, and external(), which accepts http/https links. Never build HTML from strings here.
+
+    const POLL_MS = 5000;
+    const PAGE_SIZE = 60;
+    const ACTIVE = ['QUEUED', 'APPLYING', 'WAITING_USER'];
+
+    const STATUS_LABELS = {
+      NEW: 'Nova',
+      NOTIFIED: 'Nova (avisada no Telegram)',
+      APPROVED: 'Aprovada, preparando currículo',
+      QUEUED: 'Na fila para candidatura',
+      APPLYING: 'Candidatura em andamento',
+      WAITING_USER: 'Esperando você no Chrome',
+      PAUSED_NEEDS_USER: 'Parada: falta você concluir',
+      SUBMIT_UNCONFIRMED: 'Envio não confirmado',
+      APPLIED: 'Candidatura enviada',
+      SAVED_RADAR: 'Salva no radar',
+      IGNORED: 'Ignorada',
+      FILTERED: 'Filtrada',
+    };
+
+    const STAGES = {
+      enviada: 'Enviada', visualizada: 'Visualizada', entrevista: 'Entrevista', recusada: 'Recusada',
+    };
+
+    const TABS = [
+      { id: 'pending', label: 'Pendentes', count: ['NEW', 'NOTIFIED'], empty: 'Nenhuma vaga esperando sua decisão. Use “Buscar vagas agora” para procurar novas.' },
+      { id: 'attention', label: 'Precisa de você', count: ['WAITING_USER', 'SUBMIT_UNCONFIRMED', 'PAUSED_NEEDS_USER'], empty: 'Nada depende de você no momento.' },
+      { id: 'applications', label: 'Minhas candidaturas', count: ['APPLIED'], empty: 'Nenhuma candidatura enviada ainda.' },
+      { id: 'processed', label: 'Aprovadas e radar', count: ['APPROVED', 'QUEUED', 'APPLYING', 'WAITING_USER', 'SUBMIT_UNCONFIRMED', 'PAUSED_NEEDS_USER', 'APPLIED', 'SAVED_RADAR'], empty: 'Você ainda não aprovou nenhuma vaga ou concurso.' },
+      { id: 'banks', label: 'Bancos', empty: 'Nenhuma vaga ou edital de banco no momento.' },
+      { id: 'concursos', label: 'Concursos', empty: 'Nenhum concurso de TI no momento.' },
+      { id: 'filtered', label: 'Filtradas', count: ['FILTERED'], empty: 'Nenhuma vaga foi descartada pelo filtro.' },
+      { id: 'all', label: 'Todas', empty: 'Nenhuma vaga salva ainda. Use “Buscar vagas agora”.' },
+    ];
+
+    const $ = id => document.getElementById(id);
+    const cards = new Map();   // id -> { signature, node }
+    const busy = new Set();    // ids with an action in progress
+    let currentTab = 'pending';
+    let items = [];
+    let visible = PAGE_SIZE;
+    let applyMode = '';
+    let waiting = [];          // applications paused for the user, shown in the banner on every tab
+    let waitingSignature = '';
+    let refreshToken = 0;
+    let pollTimer = 0;
+
+    // ---- building blocks ----
+
+    function h(tag, props, ...children) {
+      const node = document.createElement(tag);
+      for (const [name, value] of Object.entries(props || {})) {
+        if (name === 'onclick') node.addEventListener('click', value);
+        else node.setAttribute(name, value);
+      }
+      node.append(...children.filter(child => child !== null && child !== undefined && child !== ''));
+      return node;
+    }
+
+    function external(url, label) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          return h('a', { href: parsed.href, target: '_blank', rel: 'noopener noreferrer' }, label || `Abrir anúncio (${parsed.hostname})`);
+        }
+      } catch { /* falls through: not a usable link */ }
+      return h('span', { class: 'muted' }, label ? `${label} (link inválido)` : 'Link do anúncio inválido');
+    }
+
+    function fileLink(path, label) {
+      return h('a', { href: `/api/output-file?path=${encodeURIComponent(path)}`, target: '_blank', rel: 'noopener' }, label);
+    }
+
+    function showMessage(text, isError) {
+      const box = $('message');
+      box.setAttribute('role', isError ? 'alert' : 'status');
+      box.classList.toggle('error-box', Boolean(isError));
+      box.hidden = false;
+      box.querySelector('p').textContent = text;
+    }
+
+    async function request(url, options) {
+      let response;
+      try {
+        response = await fetch(url, options);
+      } catch {
+        throw new Error('Sem resposta do sistema. Confira se ele ainda está aberto.');
+      }
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error(`Resposta inesperada do sistema (${response.status}).`);
+      }
+      if (!response.ok) throw new Error(data.message || `Erro ${response.status}.`);
+      return data;
+    }
+
+    const getJson = url => request(url, { signal: AbortSignal.timeout(20000) });
+    const postJson = (url, body) => request(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}),
+    });
+
+    // ---- one opportunity ----
+
+    function riskOf(opp) {
+      const risk = (opp.extra && opp.extra.risk) || {};
+      return { level: risk.level, reasons: Array.isArray(risk.reasons) ? risk.reasons : [] };
+    }
+
+    function riskView(opp) {
+      if (opp.kind === 'concurso') return null;  // the check only covers job postings
+      const { level, reasons } = riskOf(opp);
+      const list = reasons.length ? h('ul', {}, ...reasons.map(reason => h('li', {}, String(reason)))) : null;
+      if (level === 'alto') {
+        return h('div', { class: 'risk alto' }, h('strong', {}, 'Vaga suspeita'), list,
+          'O sistema não vai se candidatar sozinho a esta vaga.');
+      }
+      if (level === 'atencao') return h('div', { class: 'risk atencao' }, h('strong', {}, 'Atenção: confira antes'), list);
+      if (level === 'ok') return h('p', { class: 'risk muted' }, 'Sem sinais de golpe, mas confirme a empresa antes de enviar dados.');
+      return h('p', { class: 'risk muted' }, 'Risco de golpe ainda não avaliado.');
+    }
+
+    function learningView(opp) {
+      const learning = opp.extra && opp.extra.learning;
+      if (!learning || !Number.isFinite(learning.adjust) || !learning.adjust) return null;
+      const reasons = Array.isArray(learning.reasons) ? learning.reasons.join('; ') : '';
+      const points = learning.adjust > 0 ? `+${learning.adjust}` : `−${-learning.adjust}`;
+      return h('p', { class: 'muted' }, `${points} pelo seu histórico${reasons ? ` (${reasons})` : ''}`);
+    }
+
+    function actionsFor(opp) {
+      const isJob = opp.kind === 'vaga';
+      let approve = 'Aprovar e candidatar';
+      if (!isJob) approve = 'Salvar no radar';
+      else if (riskOf(opp).level === 'alto' || applyMode === 'dry_run') approve = 'Só gerar currículos';
+
+      switch (opp.status) {
+        case 'NEW': case 'NOTIFIED': case 'FILTERED':
+          return [['approve', approve, true], ['ignore', 'Ignorar']];
+        case 'IGNORED':
+          return [['approve', approve]];
+        case 'APPROVED':
+          return [['approve', 'Tentar de novo'], ['ignore', 'Ignorar']];
+        case 'PAUSED_NEEDS_USER':
+          return [['approve', 'Tentar de novo', true], ...(isJob ? [['mark_applied', 'Marcar como enviada']] : []), ['ignore', 'Ignorar']];
+        case 'QUEUED': case 'APPLYING':
+          return [['cancel', 'Cancelar']];
+        case 'WAITING_USER':
+          return [['continue', 'Continuar', true], ['cancel', 'Cancelar']];
+        case 'SUBMIT_UNCONFIRMED':
+          return isJob ? [['mark_applied', 'Marcar como enviada', true], ['reopen', 'Reabrir']] : [];
+        case 'SAVED_RADAR':
+          return [['ignore', 'Ignorar']];
+        default:
+          return [];
+      }
+    }
+
+    function actionButton(opp, action, label, primary, place) {
+      return h('button', {
+        type: 'button', class: primary ? 'primary' : '', 'aria-disabled': String(busy.has(opp.id)),
+        'data-key': `${place}:${opp.id}:${action}`, 'aria-label': `${label}: ${opp.title}`,
+        onclick: () => act(opp.id, action),
+      }, label);
+    }
+
+    // The application as a subway line: every stop up to the current one is reached. A refusal ends the trip.
+    function stageView(opp) {
+      if (opp.status !== 'APPLIED') return null;
+      const stops = ['enviada', 'visualizada', 'entrevista'];
+      const reached = stops.indexOf(opp.stage);
+      const stop = (stage, className) => h('button', {
+        type: 'button', class: className, 'aria-disabled': String(busy.has(opp.id)), 'aria-pressed': String(opp.stage === stage),
+        'data-key': `card:${opp.id}:${stage}`,
+        onclick: () => act(opp.id, 'stage', { stage }),
+      }, STAGES[stage]);
+      return h('div', { class: 'route', role: 'group', 'aria-label': `Etapa: ${opp.title}` },
+        h('div', { class: 'stops' }, ...stops.map((stage, index) => stop(stage, index <= reached ? 'reached' : ''))),
+        stop('recusada', 'refused'));
+    }
+
+    function filesView(opp) {
+      const links = [];
+      const modes = new Set();
+      for (const resume of opp.resumes || []) {  // newest first
+        if (modes.has(resume.mode)) continue;
+        modes.add(resume.mode);
+        links.push(fileLink(resume.pdf_path, resume.mode === 'ats' ? 'Currículo ATS' : 'Currículo descritivo'));
+      }
+      const documents = opp.documents || {};
+      if (documents.cover_letter) links.push(fileLink(documents.cover_letter, 'Carta de apresentação'));
+      if (documents.interview) links.push(fileLink(documents.interview, 'Perguntas de entrevista'));
+      const last = (opp.applications || [])[0];
+      if (last && last.ics_path) links.push(fileLink(last.ics_path, 'Lembrete para o calendário'));
+      return links.length ? h('div', { class: 'row links' }, ...links) : null;
+    }
+
+    function cardFor(opp) {
+      const last = (opp.applications || [])[0];
+      const rejected = opp.status === 'FILTERED'
+        ? h('p', { class: 'note' }, `Motivo: ${(opp.extra && opp.extra.reject_reason) || 'Fora da região ou score baixo'}`) : null;
+      const also = (opp.also_on || []).length
+        ? h('div', { class: 'row links' }, 'Também em:', ...opp.also_on.map(other => external(other.raw_url, other.source))) : null;
+      const canPrepare = opp.kind === 'vaga' && !(opp.documents || {}).interview
+        && ['PAUSED_NEEDS_USER', 'SUBMIT_UNCONFIRMED', 'APPLIED'].includes(opp.status);
+      const actions = actionsFor(opp);
+      if (canPrepare) actions.push(['interview', 'Preparar entrevista']);
+
+      const needsYou = ['WAITING_USER', 'PAUSED_NEEDS_USER', 'SUBMIT_UNCONFIRMED'].includes(opp.status);
+      const facts = [opp.is_bank ? 'Banco' : '', opp.category, opp.location, opp.modality,
+        opp.salary_text === 'Não informado' ? 'Salário não informado' : opp.salary_text, `Fonte: ${opp.source}`];
+      return h('article', { class: 'card', 'data-id': opp.id },
+        h('p', { class: 'score' }, `${opp.match_score}%`, h('small', {}, 'aderência')),
+        h('div', { class: 'body' },
+          opp.status === 'NEW' ? null
+            : h('span', { class: needsYou ? 'status needs-you' : 'status' }, STATUS_LABELS[opp.status] || opp.status),
+          h('h2', {}, opp.title),
+          h('p', { class: 'company' }, opp.company_or_org),
+          h('ul', { class: 'facts' }, ...facts.filter(Boolean).map(fact => h('li', {}, fact))),
+          rejected,
+          last && last.notes ? h('p', { class: 'note' }, last.notes) : null,
+          stageView(opp),
+          h('p', {}, opp.summary),
+          riskView(opp),
+          learningView(opp),
+          filesView(opp),
+          also),
+        h('div', { class: 'actions' },
+          ...actions.map(([action, label, primary]) => actionButton(opp, action, label, primary, 'card')),
+          external(opp.raw_url)));
+    }
+
+    // ---- drawing: only what changed is replaced, so focus and scroll survive the polling ----
+
+    function keepingFocus(draw) {
+      const focused = document.activeElement;
+      const key = focused && focused.dataset.key;
+      draw();
+      if (!key || document.activeElement === focused) return;
+      const again = document.querySelector(`[data-key="${CSS.escape(key)}"]`);
+      if (again) again.focus({ preventScroll: true });
+      else $('cards').focus({ preventScroll: true });
+    }
+
+    function drawCards() {
+      const container = $('cards');
+      const shown = items.slice(0, visible);
+      const wanted = new Set(shown.map(opp => opp.id));
+      for (const [id, card] of cards) {
+        if (!wanted.has(id)) { card.node.remove(); cards.delete(id); }
+      }
+      container.querySelector('.empty')?.remove();
+
+      shown.forEach((opp, index) => {
+        const signature = JSON.stringify([opp, busy.has(opp.id), applyMode]);
+        let card = cards.get(opp.id);
+        if (!card || card.signature !== signature) {
+          const node = cardFor(opp);
+          if (card) card.node.replaceWith(node);
+          card = { signature, node };
+          cards.set(opp.id, card);
+        }
+        if (container.children[index] !== card.node) container.insertBefore(card.node, container.children[index] || null);
+      });
+
+      if (!shown.length) container.append(h('p', { class: 'empty' }, TABS.find(tab => tab.id === currentTab).empty));
+      $('more').hidden = items.length <= visible;
+      $('more').textContent = `Mostrar mais (${items.length - visible} restantes)`;
+
+      let info = '';
+      if (currentTab === 'applications' && items.length) {
+        info = Object.entries(STAGES)
+          .map(([stage, label]) => `${label}: ${items.filter(opp => opp.stage === stage).length}`).join(' · ');
+      } else if (currentTab === 'filtered' && items.length) {
+        info = 'Descartadas pelo filtro. Nada foi apagado: você ainda pode aprovar qualquer uma.';
+      }
+      $('info').textContent = info;
+      $('info').hidden = !info;
+    }
+
+    function drawWaiting() {
+      const signature = JSON.stringify(waiting.map(opp => [opp.id, opp.title, opp.applications, busy.has(opp.id)]));
+      if (signature === waitingSignature) return;
+      waitingSignature = signature;
+      const box = $('waiting');
+      box.hidden = !waiting.length;
+      box.replaceChildren(...waiting.map(opp => {
+        const last = (opp.applications || [])[0];
+        return h('div', {},
+          h('h2', {}, `Precisa de você: ${opp.title} (${opp.company_or_org})`),
+          h('p', {}, (last && last.notes) || 'A candidatura parou e espera uma ação sua.'),
+          h('p', { class: 'muted' }, 'Resolva na janela do Chrome que está aberta e depois clique em Continuar.'),
+          h('div', { class: 'row' },
+            actionButton(opp, 'continue', 'Continuar', true, 'banner'),
+            actionButton(opp, 'cancel', 'Cancelar', false, 'banner')));
+      }));
+    }
+
+    function drawStats(stats) {
+      const byStatus = stats.by_status || {};
+      for (const tab of TABS) {
+        const total = (tab.count || []).reduce((sum, status) => sum + (byStatus[status] || 0), 0);
+        if (!tab.count) continue;
+        const button = $(`tab-${tab.id}`);
+        button.querySelector('.count').textContent = total;
+        button.classList.toggle('needs-you', tab.id === 'attention' && total > 0);
+      }
+      const count = byStatus.WAITING_USER || 0;
+      document.title = count ? `(${count}) Precisa de você · Radar TI` : 'Radar TI';
+
+      applyMode = stats.apply_mode;
+      const mode = { dry_run: 'Modo de teste: nada é enviado', assisted: 'O sistema preenche e você clica em enviar', semi_auto: 'Envio automático após sua aprovação' }[applyMode]
+        || 'Preenche a candidatura e deixa o envio com você';
+      const run = stats.last_run;
+      const when = run ? new Date(run.finished_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+      $('summary').textContent = `${mode}. ${run ? `Última busca: ${when}, ${run.new_count} novas.` : 'Nenhuma busca feita ainda.'}`;
+      $('v-saved').textContent = `Logins salvos: ${(stats.vault_services || []).join(', ') || 'nenhum'}.`;
+    }
+
+    // ---- loading ----
+
+    async function refresh() {
+      clearTimeout(pollTimer);
+      const token = ++refreshToken;
+      const listUrl = name => `/api/opportunities?filter=${name}`;
+      try {
+        const [stats, list] = await Promise.all([getJson('/api/stats'), getJson(listUrl(currentTab))]);
+        let paused = [];
+        if (stats.by_status && stats.by_status.WAITING_USER) {
+          const attention = currentTab === 'attention' ? list : await getJson(listUrl('attention'));
+          paused = attention.filter(opp => opp.status === 'WAITING_USER');
+        }
+        if (token !== refreshToken) return;  // a newer refresh (another tab, an action) took over
+        items = list;
+        waiting = paused;
+        $('offline').hidden = true;
+        keepingFocus(() => { drawStats(stats); drawWaiting(); drawCards(); });
+      } catch (error) {
+        if (token !== refreshToken) return;
+        const text = `Não consegui atualizar a lista; o que aparece abaixo pode estar desatualizado. ${error.message}`;
+        if ($('offline').textContent !== text) $('offline').textContent = text;
+        $('offline').hidden = false;
+      }
+      pollTimer = setTimeout(refresh, POLL_MS);
+    }
+
+    function selectTab(id) {
+      currentTab = id;
+      visible = PAGE_SIZE;
+      items = [];
+      for (const tab of TABS) $(`tab-${tab.id}`).setAttribute('aria-pressed', String(tab.id === id));
+      $('title').textContent = TABS.find(tab => tab.id === id).label;
+      cards.clear();
+      $('cards').replaceChildren(h('p', { class: 'empty' }, 'Carregando…'));
+      $('info').hidden = $('more').hidden = true;
+      refresh();
+    }
+
+    // ---- actions ----
+
+    async function act(id, action, body) {
+      if (busy.has(id)) return;
+      const redraw = () => keepingFocus(() => { drawWaiting(); drawCards(); });
+      busy.add(id);
+      redraw();
+      if (action === 'approve') showMessage(`Preparando #${id}. Gerar os documentos pode levar alguns segundos…`);
+      try {
+        const result = await postJson(`/api/opportunities/${id}/${action}`, body);
+        showMessage(result.message || 'Feito.', !result.ok);
+      } catch (error) {
+        showMessage(`#${id}: ${error.message}`, true);
+      } finally {
+        busy.delete(id);
+        redraw();
+        await refresh();
+      }
+    }
+
+    async function longTask(button, busyText, url, describe) {
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = busyText;
+      try {
+        showMessage(describe(await postJson(url)));
+      } catch (error) {
+        showMessage(error.message, true);
+      } finally {
+        button.disabled = false;
+        button.textContent = label;
+        await refresh();
+      }
+    }
+
+    $('scan').addEventListener('click', () => longTask($('scan'), 'Buscando…', '/api/collect', result => {
+      const failed = (result.errors || []).length;
+      return `Busca concluída: ${result.collected_count} analisadas, ${result.new_count} novas.`
+        + (failed ? `\n${failed} fonte(s) falharam: ${result.errors.slice(0, 3).join('; ')}` : '');
+    }));
+    $('refilter').addEventListener('click', () => longTask($('refilter'), 'Filtrando…', '/api/refilter',
+      result => `Filtro refeito: ${result.kept} mantidas, ${result.filtered} descartadas.`));
+
+    $('vault-toggle').addEventListener('click', () => {
+      const open = $('vault').hidden;
+      $('vault').hidden = !open;
+      $('vault-toggle').setAttribute('aria-expanded', String(open));
+      if (open) $('v-service').focus();
+    });
+
+    $('vault-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      $('v-save').disabled = true;
+      try {
+        const result = await postJson('/api/vault', {
+          service: $('v-service').value, username: $('v-user').value.trim(), password: $('v-pass').value,
+        });
+        $('v-pass').value = '';
+        showMessage(result.message);
+        refresh();
+      } catch (error) {
+        showMessage(error.message, true);
+      } finally {
+        $('v-save').disabled = false;
+      }
+    });
+
+    $('message').querySelector('button').addEventListener('click', () => { $('message').hidden = true; });
+    $('more').addEventListener('click', () => { visible += PAGE_SIZE; drawCards(); });
+
+    $('tabs').append(...TABS.map(tab => h('button', {
+      type: 'button', id: `tab-${tab.id}`, 'aria-pressed': 'false', onclick: () => selectTab(tab.id),
+    }, h('span', {}, tab.label), tab.count ? h('span', { class: 'count' }) : null)));
+    selectTab('pending');
+  </script>
+</body>
+</html>

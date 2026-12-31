@@ -1,0 +1,89 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-01-01",
+  "personal": {
+    "full_name": "ANA EXEMPLO SILVA",
+    "city": "São Paulo/SP",
+    "phone": "(11) 90000-0000",
+    "email": "ana@example.com",
+    "linkedin": "linkedin.com/in/exemplo",
+    "github": "github.com/exemplo"
+  },
+  "headline": "Desenvolvedora Júnior (Java, C#, TypeScript) | QA",
+  "summary": {
+    "ats": "Técnica em Desenvolvimento de Sistemas e estudante de Engenharia de Software, com projetos em Java, C#, TypeScript e testes com Playwright.",
+    "descriptive": "Técnica em Desenvolvimento de Sistemas e estudante de Engenharia de Software. Desenvolve sistemas web em Java, C# e TypeScript, com PostgreSQL, Docker e testes automatizados com Playwright."
+  },
+  "education": [
+    {
+      "degree": "Curso Técnico em Desenvolvimento de Sistemas",
+      "institution": "Escola Fictícia",
+      "status": "Concluído em 12/2025"
+    },
+    {
+      "degree": "Bacharelado em Engenharia de Software",
+      "institution": "Faculdade Fictícia",
+      "status": "Previsão de conclusão: 12/2029"
+    }
+  ],
+  "skills": [
+    {
+      "category": "Linguagens e Back-end",
+      "items": "Java, Spring Boot, C# (.NET), Node.js, APIs REST"
+    },
+    {
+      "category": "Front-end",
+      "items": "TypeScript, React, Next.js"
+    },
+    {
+      "category": "Bancos de Dados",
+      "items": "PostgreSQL, SQL Server"
+    },
+    {
+      "category": "QA e Infraestrutura",
+      "items": "Playwright (E2E), Docker, Linux, AWS, Git"
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Empresa Fictícia",
+      "role": "Assistente de TI",
+      "period": "01/2025 – atual",
+      "ats_bullets": [
+        "Desenvolvimento de sistemas internos e suporte técnico a usuários."
+      ],
+      "descriptive_bullets": [
+        "Desenvolvimento de sistemas web internos e suporte técnico a usuários Windows."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Projeto Alfa — Controle de Estoque",
+      "context": "Projeto acadêmico",
+      "links": "github.com/exemplo/alfa",
+      "stack": "Java, Spring Boot, PostgreSQL, React",
+      "ats_bullets": [
+        "Sistema web de estoque em Java e React, com redução de 20% no tempo de busca."
+      ],
+      "descriptive_bullets": [
+        "Sistema web para controle de estoque em Java, Spring Boot e React, com redução de 20% no tempo de busca."
+      ]
+    },
+    {
+      "name": "Projeto Beta — Testes Automatizados",
+      "context": "Projeto pessoal",
+      "links": "github.com/exemplo/beta",
+      "stack": "TypeScript, Playwright, C#, Docker",
+      "ats_bullets": [
+        "Suíte de testes E2E com Playwright e TypeScript."
+      ],
+      "descriptive_bullets": [
+        "Suíte de testes E2E com Playwright e TypeScript, executada em Docker."
+      ]
+    }
+  ],
+  "languages": [
+    "Inglês: Intermediário"
+  ]
+}

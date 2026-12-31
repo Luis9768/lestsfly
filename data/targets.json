@@ -1,0 +1,114 @@
+{
+  "schedule": {
+    "interval_hours": 1,
+    "active_hours": "07:00-23:00"
+  },
+  "locations": {
+    "primary_cities": [
+      "Diadema - SP",
+      "São Bernardo do Campo - SP",
+      "Santo André - SP",
+      "São Caetano do Sul - SP",
+      "Mauá - SP",
+      "São Paulo - SP"
+    ],
+    "secondary_attractive_only": [
+      "Grande ABC e Região Metropolitana de São Paulo",
+      "Remoto (Brasil)"
+    ],
+    "min_score_primary": 60,
+    "min_score_secondary": 80
+  },
+  "it_tracks": [
+    "Desenvolvimento Back-end / Full Stack",
+    "QA / Qualidade e Testes",
+    "Suporte / Help Desk",
+    "Cloud / Infraestrutura",
+    "Dados / BI",
+    "Concursos Públicos de TI"
+  ],
+  "banking_sector": {
+    "priority_bonus_points": 15,
+    "target_institutions": [
+      "Itaú Unibanco",
+      "Bradesco",
+      "Santander",
+      "Nubank",
+      "BTG Pactual",
+      "Banco Pan",
+      "Banco Safra",
+      "C6 Bank",
+      "Banco Inter",
+      "PagBank",
+      "PicPay",
+      "Banco do Brasil",
+      "Caixa Econômica Federal",
+      "BNDES",
+      "Banco Central"
+    ],
+    "keywords": [
+      "banco",
+      "financeiro",
+      "fintech",
+      "meios de pagamento",
+      "pix",
+      "open finance"
+    ]
+  },
+  "platforms": {
+    "jobs": [
+      "linkedin",
+      "indeed",
+      "infojobs",
+      "bank_career_boards",
+      "aggregators"
+    ],
+    "concursos": [
+      "pci_concursos",
+      "concursos_no_brasil",
+      "querido_diario",
+      "bancas_ti"
+    ]
+  },
+  "job_filter": {
+    "blocked_levels": [
+      "senior",
+      "especialista",
+      "lideranca"
+    ],
+    "exclude_pcd_exclusive": true,
+    "known_technologies": [
+      "java",
+      "spring",
+      "c#",
+      ".net",
+      "asp.net",
+      "typescript",
+      "javascript",
+      "react",
+      "react native",
+      "next.js",
+      "node",
+      "node.js",
+      "sql server",
+      "postgresql",
+      "mysql",
+      "aws",
+      "linux",
+      "docker",
+      "playwright"
+    ],
+    "blocked_title_words": []
+  },
+  "search_terms": [
+    "desenvolvedor junior",
+    "java junior",
+    "front-end junior",
+    "estagio ti",
+    "estagio desenvolvimento",
+    "trainee ti",
+    "qa junior",
+    "suporte ti",
+    "analista de dados junior"
+  ]
+}
